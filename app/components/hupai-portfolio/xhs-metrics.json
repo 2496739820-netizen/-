@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-11-15",
-  "updatedAt": "2026-11-15T21:25:41+08:00",
+  "snapshotDate": "2026-11-16",
+  "updatedAt": "2026-11-16T09:04:08+08:00",
   "hupai": {
-    "followers": 3884,
+    "followers": 3883,
     "likesAndSaves": "1.8 万",
     "works": {
       "66ab4132000000002701f16e": {
@@ -13,7 +13,7 @@
         "shares": 51
       },
       "69a16f6f0000000015038c2e": {
-        "likes": 85,
+        "likes": 86,
         "saves": 95,
         "comments": 11,
         "shares": 23
@@ -50,10 +50,10 @@
     "publishedNotes": 21,
     "works": {
       "montage": {
-        "views": 182754,
+        "views": 182757,
         "comments": 34,
         "likes": 8077,
-        "saves": 5278,
+        "saves": 5277,
         "shares": 776
       },
       "angle": {
