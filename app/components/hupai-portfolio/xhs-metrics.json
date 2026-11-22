@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "snapshotDate": "2026-11-17",
-  "updatedAt": "2026-11-17T09:06:43+08:00",
+  "snapshotDate": "2026-11-22",
+  "updatedAt": "2026-11-22T09:10:30+08:00",
   "hupai": {
-    "followers": 3884,
+    "followers": 3883,
     "likesAndSaves": "1.8 万",
     "works": {
       "66ab4132000000002701f16e": {
@@ -20,9 +20,9 @@
       },
       "6a4a0ea7000000001702df31": {
         "likes": 86,
-        "saves": 59,
+        "saves": 60,
         "comments": 100,
-        "shares": 25
+        "shares": 26
       },
       "699e5ebc000000001a029468": {
         "likes": 110,
@@ -50,35 +50,35 @@
     "publishedNotes": 21,
     "works": {
       "montage": {
-        "views": 182760,
+        "views": 182796,
         "comments": 34,
-        "likes": 8077,
-        "saves": 5277,
+        "likes": 8078,
+        "saves": 5276,
         "shares": 776
       },
       "angle": {
-        "views": 150808,
+        "views": 150826,
         "comments": 83,
         "likes": 6875,
         "saves": 4551,
         "shares": 548
       },
       "narrative-montage": {
-        "views": 93035,
+        "views": 93052,
         "comments": 14,
-        "likes": 3111,
-        "saves": 1959,
+        "likes": 3112,
+        "saves": 1960,
         "shares": 277
       },
       "composition": {
-        "views": 42987,
+        "views": 42997,
         "comments": 8,
-        "likes": 1642,
+        "likes": 1643,
         "saves": 1069,
         "shares": 136
       },
       "color": {
-        "views": 21288,
+        "views": 21289,
         "comments": 0,
         "likes": 849,
         "saves": 587,
