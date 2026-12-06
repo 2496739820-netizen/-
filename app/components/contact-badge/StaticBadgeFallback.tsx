@@ -12,13 +12,9 @@ import {
   createFallbackQrDataUrl,
 } from "./contact-data";
 
-type StaticBadgeFallbackProps = {
-  isFlipped: boolean;
-};
-
 function BadgeFront({ hidden }: { hidden: boolean }) {
   return (
-    <div className="badge-face badge-front" aria-hidden={hidden}>
+    <div className="badge-face badge-front" aria-hidden={hidden} inert={hidden}>
       <div className="badge-front-head">
         <span className="badge-edition">PERSONAL CONTACT / 2026</span>
       </div>
@@ -53,6 +49,7 @@ function BadgeBack({ hidden }: { hidden: boolean }) {
   useEffect(() => () => { requestRef.current += 1; }, []);
 
   const handleQrError = async () => {
+    if (qrSource !== CONTACT_QR_SOURCE) return;
     const request = ++requestRef.current;
     try {
       const fallback = await createFallbackQrDataUrl();
@@ -63,7 +60,7 @@ function BadgeBack({ hidden }: { hidden: boolean }) {
   };
 
   return (
-    <div className="badge-face badge-back" aria-hidden={hidden}>
+    <div className="badge-face badge-back" aria-hidden={hidden} inert={hidden}>
       <div className="badge-back-head"><span>CONTACT</span><i aria-hidden="true" /></div>
       <div className="badge-qr-wrap">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -71,23 +68,25 @@ function BadgeBack({ hidden }: { hidden: boolean }) {
       </div>
       <div className="badge-back-copy">
         <h3>扫码联系我</h3>
-        <p>{CONTACT_EMAIL}</p>
+        <p><a href={CONTACT_MAILTO}>{CONTACT_EMAIL}</a></p>
       </div>
       <small>高端眼镜门店新媒体运营</small>
     </div>
   );
 }
 
-export function StaticBadgeFallback({ isFlipped }: StaticBadgeFallbackProps) {
+export function StaticBadgeFallback({ isFlipped }: { isFlipped: boolean }) {
   return (
-    <div className="static-badge-scene" data-contact-badge="static">
+    <div className="static-badge-scene">
       <div className="static-lanyard" aria-hidden="true">
-        <i /><b /><u><em>ZHUANG SHUKAI · ZHUANG SHUKAI · ZHUANG SHUKAI</em></u><span />
+        <em>ZHUANG SHUKAI · ZHUANG SHUKAI · ZHUANG SHUKAI</em>
       </div>
-      <div className="static-clip" aria-hidden="true"><i /><b /></div>
-      <div className={`static-badge ${isFlipped ? "is-flipped" : ""}`} onMouseDown={(event) => event.stopPropagation()}>
-        <BadgeFront hidden={isFlipped} />
-        <BadgeBack hidden={!isFlipped} />
+      <div className="static-clip" aria-hidden="true" />
+      <div className="static-badge">
+        <div className={`static-badge-faces ${isFlipped ? "is-flipped" : ""}`}>
+          <BadgeFront hidden={isFlipped} />
+          <BadgeBack hidden={!isFlipped} />
+        </div>
       </div>
     </div>
   );

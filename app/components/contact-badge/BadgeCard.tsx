@@ -21,6 +21,7 @@ type BadgeCardProps = {
   onPointerDown: (event: ThreeEvent<PointerEvent>) => void;
   onPointerMove: (event: ThreeEvent<PointerEvent>) => void;
   onPointerUp: (event: ThreeEvent<PointerEvent>) => void;
+  onHoverChange: (hovered: boolean) => void;
 };
 
 type CardModel = {
@@ -38,7 +39,7 @@ type CardModel = {
 const CARD_MODEL_SOURCE = "/contact-card.glb";
 const CARD_BASE_SOURCE = "/contact-card-base-dark.png";
 const ATLAS_SIZE = 1376;
-const ASSET_TIMEOUT_MS = 30000;
+const ASSET_TIMEOUT_MS = 2200;
 const FONT_WAIT_MS = 1200;
 
 function roundedRect(
@@ -173,17 +174,12 @@ async function createPersonalAtlas(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Unable to create contact badge atlas");
 
-  const [base, avatar] = await Promise.all([
+  const [base, avatar, qr] = await Promise.all([
     loadImage(CARD_BASE_SOURCE),
     loadImage(CONTACT_AVATAR_SOURCE),
+    loadImage(CONTACT_QR_SOURCE).catch(async () => loadImage(await createFallbackQrDataUrl())),
+    waitForFontsWithoutBlockingTexture(),
   ]);
-
-  let qr: HTMLImageElement;
-  try {
-    qr = await loadImage(CONTACT_QR_SOURCE);
-  } catch {
-    qr = await loadImage(await createFallbackQrDataUrl());
-  }
 
   context.drawImage(base, 0, 0, ATLAS_SIZE, ATLAS_SIZE);
 
@@ -294,7 +290,21 @@ async function createPersonalAtlas(canvas: HTMLCanvasElement) {
   context.fillText(CONTACT_PHONE, 1282, 871);
 }
 
-function usePersonalAtlas(onTextureReady: () => void, onTextureError: () => void) {
+let preparedAtlas: Promise<HTMLCanvasElement> | undefined;
+
+export function prepareBadgeAtlas() {
+  if (!preparedAtlas) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = ATLAS_SIZE;
+    preparedAtlas = createPersonalAtlas(canvas).then(() => canvas, (error) => {
+      preparedAtlas = undefined;
+      throw error;
+    });
+  }
+  return preparedAtlas;
+}
+
+function usePersonalAtlas(onTextureError: () => void) {
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
 
   useEffect(() => {
@@ -302,10 +312,7 @@ function usePersonalAtlas(onTextureReady: () => void, onTextureError: () => void
     let created: THREE.CanvasTexture | null = null;
 
     const create = async () => {
-      await waitForFontsWithoutBlockingTexture();
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = ATLAS_SIZE;
-      await createPersonalAtlas(canvas);
+      const canvas = await prepareBadgeAtlas();
       if (cancelled) return;
 
       created = new THREE.CanvasTexture(canvas);
@@ -314,7 +321,6 @@ function usePersonalAtlas(onTextureReady: () => void, onTextureError: () => void
       created.anisotropy = 16;
       created.needsUpdate = true;
       setTexture(created);
-      onTextureReady();
     };
 
     void create().catch(() => {
@@ -325,7 +331,7 @@ function usePersonalAtlas(onTextureReady: () => void, onTextureError: () => void
       cancelled = true;
       created?.dispose();
     };
-  }, [onTextureError, onTextureReady]);
+  }, [onTextureError]);
 
   return texture;
 }
@@ -338,9 +344,11 @@ export function BadgeCard({
   onPointerDown,
   onPointerMove,
   onPointerUp,
+  onHoverChange,
 }: BadgeCardProps) {
   const visualRef = useRef<THREE.Group>(null);
-  const texture = usePersonalAtlas(onTextureReady, onTextureError);
+  const texture = usePersonalAtlas(onTextureError);
+  const reported = useRef(false);
   const model = useGLTF(CARD_MODEL_SOURCE) as unknown as CardModel;
   const clipMaterial = useMemo(() => {
     const material = model.materials.metal.clone();
@@ -356,6 +364,10 @@ export function BadgeCard({
 
   useFrame((_, delta) => {
     if (!visualRef.current) return;
+    if (texture && !reported.current) {
+      reported.current = true;
+      onTextureReady();
+    }
     visualRef.current.rotation.y = THREE.MathUtils.damp(
       visualRef.current.rotation.y,
       isFlipped ? Math.PI : 0,
@@ -373,8 +385,8 @@ export function BadgeCard({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onPointerOver={() => { document.body.style.cursor = "grab"; }}
-      onPointerOut={() => { document.body.style.cursor = ""; }}
+      onPointerOver={() => onHoverChange(true)}
+      onPointerOut={() => onHoverChange(false)}
     >
       <mesh geometry={model.nodes.card.geometry}>
         <meshPhysicalMaterial

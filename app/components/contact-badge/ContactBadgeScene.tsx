@@ -16,13 +16,14 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import * as THREE from "three";
 import { BadgeCard } from "./BadgeCard";
 
+export { prepareBadgeAtlas } from "./BadgeCard";
+
 type ContactBadgeSceneProps = {
+  active: boolean;
   isFlipped: boolean;
   onReady: () => void;
   onSceneError: () => void;
   onDismiss: () => void;
-  anchorXRatio: number;
-  anchorYRatio: number;
 };
 
 type PointerCaptureTarget = EventTarget & {
@@ -38,6 +39,11 @@ function supportsPointerCapture(target: EventTarget | null): target is PointerCa
     "hasPointerCapture" in target &&
     "releasePointerCapture" in target,
   );
+}
+
+function releaseSuspension(body: RapierRigidBody) {
+  body.setBodyType(0, true);
+  body.wakeUp();
 }
 
 function createPersonalBandTexture() {
@@ -77,31 +83,21 @@ function createPersonalBandTexture() {
   return texture;
 }
 
-async function waitForBandFonts() {
-  await new Promise<void>((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      resolve();
-    };
-    const timeout = window.setTimeout(finish, 1200);
-    void document.fonts.ready.then(finish, finish);
-  });
-}
-
 function LanyardLine({
   anchor,
+  node1,
+  node2,
   card,
   onTextureReady,
 }: {
   anchor: React.RefObject<RapierRigidBody | null>;
+  node1: React.RefObject<RapierRigidBody | null>;
+  node2: React.RefObject<RapierRigidBody | null>;
   card: React.RefObject<RapierRigidBody | null>;
   onTextureReady: () => void;
 }) {
   const { size } = useThree();
-  const [bandTexture, setBandTexture] = useState<THREE.CanvasTexture | null>(null);
+  const [bandTexture, setBandTexture] = useState<THREE.CanvasTexture | null | undefined>(undefined);
   const geometry = useMemo(() => new MeshLineGeometry(), []);
   const bandMaterial = useMemo(() => {
     const material = new MeshLineMaterial({
@@ -126,38 +122,32 @@ function LanyardLine({
     [smoothedPoints],
   );
   const initialized = useRef(false);
+  const reported = useRef(false);
 
   useEffect(() => {
-    let cancelled = false;
     let texture: THREE.CanvasTexture | null = null;
-    const prepareTexture = async () => {
-      await waitForBandFonts();
-      texture = createPersonalBandTexture();
-      if (cancelled) {
-        texture.dispose();
-        return;
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        texture = createPersonalBandTexture();
+      } catch {
+        // A solid black band can render even if its printed texture is unavailable.
       }
       setBandTexture(texture);
-      onTextureReady();
-    };
-    void prepareTexture().catch(() => {
-      if (!cancelled) {
-        setBandTexture(null);
-        onTextureReady();
-      }
     });
     return () => {
-      cancelled = true;
+      window.cancelAnimationFrame(frame);
       texture?.dispose();
     };
-  }, [onTextureReady]);
+  }, []);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => bandMaterial.dispose(), [bandMaterial]);
 
   useFrame((_, delta) => {
     const anchorBody = anchor.current;
     const cardBody = card.current;
-    if (!anchorBody || !cardBody) return;
+    const upper = node1.current?.translation();
+    const lower = node2.current?.translation();
+    if (!anchorBody || !cardBody || !upper || !lower) return;
     const anchorTranslation = anchorBody.translation();
     const cardTranslation = cardBody.translation();
     const cardRotation = cardBody.rotation();
@@ -167,8 +157,8 @@ function LanyardLine({
       .set(cardTranslation.x, cardTranslation.y, cardTranslation.z)
       .add(attachmentOffset);
     targets[3].set(anchorTranslation.x, anchorTranslation.y, anchorTranslation.z);
-    targets[1].lerpVectors(targets[0], targets[3], 0.34);
-    targets[2].lerpVectors(targets[0], targets[3], 0.68);
+    targets[1].set(lower.x, lower.y, lower.z);
+    targets[2].set(upper.x, upper.y, upper.z);
 
     if (!initialized.current) {
       smoothedPoints.forEach((point, index) => point.copy(targets[index]));
@@ -176,17 +166,18 @@ function LanyardLine({
     } else {
       smoothedPoints[0].copy(targets[0]);
       smoothedPoints[3].copy(targets[3]);
-      for (let index = 1; index < 3; index += 1) {
-        const distance = THREE.MathUtils.clamp(
-          smoothedPoints[index].distanceTo(targets[index]),
-          0.1,
-          1,
-        );
-        smoothedPoints[index].lerp(targets[index], delta * distance * 50);
+      for (let index = 1; index <= 2; index += 1) {
+        const distance = smoothedPoints[index].distanceTo(targets[index]);
+        const follow = Math.min(1, 50 * delta * THREE.MathUtils.clamp(distance, 0.1, 1));
+        smoothedPoints[index].lerp(targets[index], follow);
       }
     }
 
     geometry.setPoints(curve.getPoints(size.width < 768 ? 16 : 32));
+    if (bandTexture !== undefined && !reported.current) {
+      reported.current = true;
+      onTextureReady();
+    }
   });
 
   return <primitive object={bandLine} frustumCulled={false} renderOrder={1} />;
@@ -198,6 +189,7 @@ function LanyardLine({
 */
 
 function SuspendedBadge({
+  active,
   isFlipped,
   onReady,
   onSceneError,
@@ -205,7 +197,9 @@ function SuspendedBadge({
   anchorYRatio,
   onDragStart,
   onDragEnd,
+  onHoverChange,
 }: {
+  active: boolean;
   isFlipped: boolean;
   onReady: () => void;
   onSceneError: () => void;
@@ -213,8 +207,9 @@ function SuspendedBadge({
   anchorYRatio: number;
   onDragStart: () => void;
   onDragEnd: () => void;
+  onHoverChange: (hovered: boolean) => void;
 }) {
-  const { viewport } = useThree();
+  const { viewport, size } = useThree();
   const anchor = useRef<RapierRigidBody>(null!);
   const node1 = useRef<RapierRigidBody>(null!);
   const node2 = useRef<RapierRigidBody>(null!);
@@ -243,19 +238,19 @@ function SuspendedBadge({
   const markBandReady = useCallback(() => markReady("band"), [markReady]);
   const anchorX = (anchorXRatio - 0.5) * viewport.width;
   const anchorY = viewport.height / 2 - anchorYRatio * viewport.height;
-  const swingDirection = anchorX >= 0 ? -1 : 1;
-  const isMobile = viewport.width < 8;
-  const initialCardX = anchorX + swingDirection * 0.32;
-  const initialCardY = anchorY - 4;
+  const isMobile = size.width < 768;
+  // The reference starts with the band folded to the right of the anchor.
+  // Raise the folds slightly if a narrow viewport limits their horizontal spacing.
+  const spaceOnRight = viewport.width * (1 - anchorXRatio);
+  const entryStepX = THREE.MathUtils.clamp((spaceOnRight - 1.1) / 4, 0, 0.5);
+  const entryStepY = Math.sqrt(Math.max(0, 0.22 ** 2 - entryStepX ** 2));
+  const entryPosition = (part: number): [number, number, number] => [anchorX + part * entryStepX, anchorY + part * entryStepY, 0];
 
   const releaseCard = useCallback(() => {
-    document.body.style.cursor = "";
+    if (!draggingRef.current) return;
     draggingRef.current = false;
     dragOffset.current = null;
-    if (card.current) {
-      card.current.setBodyType(0, true);
-      card.current.wakeUp();
-    }
+    if (card.current) releaseSuspension(card.current);
     setDragging(false);
     onDragEnd();
   }, [onDragEnd]);
@@ -308,14 +303,12 @@ function SuspendedBadge({
   useRopeJoint(node2, node3, [[0, 0, 0], [0, 0, 0], 1]);
   useSphericalJoint(node3, card, [[0, 0, 0], [0, 1.45, 0]]);
 
-  useEffect(() => () => { document.body.style.cursor = ""; }, []);
-
   const moveCard = (event: ThreeEvent<PointerEvent>) => {
     if (dragging) event.stopPropagation();
   };
 
   const startDrag = (event: ThreeEvent<PointerEvent>) => {
-    if (!card.current) return;
+    if (!active || !card.current || draggingRef.current) return;
     event.stopPropagation();
     if (supportsPointerCapture(event.target)) event.target.setPointerCapture(event.pointerId);
     const current = card.current.translation();
@@ -327,7 +320,6 @@ function SuspendedBadge({
     draggingRef.current = true;
     setDragging(true);
     onDragStart();
-    document.body.style.cursor = "grabbing";
   };
 
   const stopDrag = (event: ThreeEvent<PointerEvent>) => {
@@ -349,13 +341,13 @@ function SuspendedBadge({
   return (
     <>
       <RigidBody ref={anchor} type="fixed" colliders={false} position={[anchorX, anchorY, 0]} />
-      <RigidBody ref={node1} {...nodeProps} position={[anchorX + swingDirection * 0.04, anchorY - 0.85, 0]}><BallCollider args={[0.1]} /></RigidBody>
-      <RigidBody ref={node2} {...nodeProps} position={[anchorX + swingDirection * 0.1, anchorY - 1.7, 0]}><BallCollider args={[0.1]} /></RigidBody>
-      <RigidBody ref={node3} {...nodeProps} position={[anchorX + swingDirection * 0.2, anchorY - 2.55, 0]}><BallCollider args={[0.1]} /></RigidBody>
+      <RigidBody ref={node1} {...nodeProps} position={entryPosition(1)}><BallCollider args={[0.1]} /></RigidBody>
+      <RigidBody ref={node2} {...nodeProps} position={entryPosition(2)}><BallCollider args={[0.1]} /></RigidBody>
+      <RigidBody ref={node3} {...nodeProps} position={entryPosition(3)}><BallCollider args={[0.1]} /></RigidBody>
       <RigidBody
         ref={card}
         colliders={false}
-        position={[initialCardX, initialCardY, 0]}
+        position={entryPosition(4)}
         linearDamping={4}
         angularDamping={4}
         canSleep
@@ -369,29 +361,30 @@ function SuspendedBadge({
           onPointerDown={startDrag}
           onPointerMove={moveCard}
           onPointerUp={stopDrag}
+          onHoverChange={onHoverChange}
         />
       </RigidBody>
-      <LanyardLine anchor={anchor} card={card} onTextureReady={markBandReady} />
+      <LanyardLine anchor={anchor} node1={node1} node2={node2} card={card} onTextureReady={markBandReady} />
     </>
   );
 }
 
 function BadgeWorld({
+  active,
   isFlipped,
   onReady,
   onSceneError,
-  anchorXRatio,
-  anchorYRatio,
   onDragStart,
   onDragEnd,
+  onHoverChange,
 }: {
+  active: boolean;
   isFlipped: boolean;
   onReady: () => void;
   onSceneError: () => void;
-  anchorXRatio: number;
-  anchorYRatio: number;
   onDragStart: () => void;
   onDragEnd: () => void;
+  onHoverChange: (hovered: boolean) => void;
 }) {
   const { size } = useThree();
   const isMobile = size.width < 768;
@@ -399,15 +392,17 @@ function BadgeWorld({
   return (
     <>
       <ambientLight intensity={Math.PI} />
-      <Physics gravity={[0, -22, 0]} timeStep={isMobile ? 1 / 30 : 1 / 60}>
+      <Physics paused={!active} gravity={[0, -40, 0]} timeStep={isMobile ? 1 / 30 : 1 / 60}>
         <SuspendedBadge
+          active={active}
           isFlipped={isFlipped}
           onReady={onReady}
           onSceneError={onSceneError}
-          anchorXRatio={anchorXRatio}
-          anchorYRatio={anchorYRatio}
+          anchorXRatio={isMobile ? 0.5 : 0.68}
+          anchorYRatio={-Math.max(18, size.height * 0.025) / Math.max(1, size.height)}
           onDragStart={onDragStart}
           onDragEnd={onDragEnd}
+          onHoverChange={onHoverChange}
         />
       </Physics>
       <Environment blur={0.75}>
@@ -459,51 +454,35 @@ function WebGLContextGuard({ onSceneError }: { onSceneError: () => void }) {
 }
 
 export default function ContactBadgeScene({
+  active,
   isFlipped,
   onReady,
   onSceneError,
   onDismiss,
-  anchorXRatio,
-  anchorYRatio,
 }: ContactBadgeSceneProps) {
-  const [worldReady, setWorldReady] = useState(false);
-  const [hasDragged, setHasDragged] = useState(false);
-  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const [dragging, setDragging] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const lastDragAt = useRef(0);
-  const markWorldReady = useCallback(() => {
-    setWorldReady(true);
-    onReady();
-  }, [onReady]);
   const markDragStart = useCallback(() => {
     lastDragAt.current = performance.now();
-    setHasDragged(true);
+    setDragging(true);
   }, []);
   const markDragEnd = useCallback(() => {
     lastDragAt.current = performance.now();
-  }, []);
-
-  useEffect(() => {
-    if (worldReady) return;
-    const timeout = window.setTimeout(onSceneError, 45000);
-    return () => window.clearTimeout(timeout);
-  }, [onSceneError, worldReady]);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    setDragging(false);
   }, []);
 
   return (
     <div
       className="contact-badge-canvas"
+      data-contact-drag={dragging ? "grabbing" : hovered ? "grab" : "idle"}
       onContextMenu={(event) => event.preventDefault()}
       onPointerDown={(event) => event.stopPropagation()}
     >
       <Canvas
-        dpr={[1, isMobile ? 1.5 : 2]}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 0, 20], fov: 20, near: 0.1, far: 100 }}
-        gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
+        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => gl.setClearColor(new THREE.Color(0x000000), 0)}
         onPointerMissed={() => {
           if (performance.now() - lastDragAt.current > 450) onDismiss();
@@ -512,17 +491,16 @@ export default function ContactBadgeScene({
         <WebGLContextGuard onSceneError={onSceneError} />
         <Suspense fallback={null}>
           <BadgeWorld
+            active={active}
             isFlipped={isFlipped}
-            onReady={markWorldReady}
+            onReady={onReady}
             onSceneError={onSceneError}
-            anchorXRatio={anchorXRatio}
-            anchorYRatio={anchorYRatio}
             onDragStart={markDragStart}
             onDragEnd={markDragEnd}
+            onHoverChange={setHovered}
           />
         </Suspense>
       </Canvas>
-      <p className={`badge-drag-hint ${isFlipped || hasDragged ? "is-hidden" : ""}`}>抓住工牌轻轻拖动</p>
     </div>
   );
 }

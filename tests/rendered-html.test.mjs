@@ -55,6 +55,7 @@ test("server-renders the high-end eyewear new-media portfolio", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
+  assert.match(response.headers.get("link") ?? "", /<\/zhuang-shukai-shoulder-small-feet\.webp>;\s*rel=preload;\s*as="image"/);
 
   const html = await response.text();
   assert.match(html, /<html lang="zh-CN">/i);
@@ -65,7 +66,6 @@ test("server-renders the high-end eyewear new-media portfolio", async () => {
   assert.match(html, /能力处方/);
   assert.match(html, /data-character-layout="shoulder-left"/);
   assert.match(html, /data-character-variant="small-feet"/);
-  assert.match(html, /src="\/zhuang-shukai-shoulder-small-feet\.png"/);
   assert.match(html, /内容策划/);
   assert.match(html, /账号运营/);
   assert.match(html, /到店转化/);
@@ -122,6 +122,9 @@ test("server-renders the high-end eyewear new-media portfolio", async () => {
   assert.match(html, /href="\/zhuang-shukai-resume\.pdf"[^>]*download/);
   assert.match(html, /Zhuang Shukai/);
   assert.match(html, /class="brand-avatar"/);
+  assert.match(html, /class="hero-standing-slot"/);
+  assert.match(html, /<img[^>]*class="hero-standing-character"[^>]*src="\/zhuang-shukai-shoulder-small-feet\.webp"/);
+  assert.doesNotMatch(html, /class="(?:hero-copy|hero-proof) intro"|data-standing-ready/);
   assert.match(html, /高端眼镜门店新媒体运营/);
   assert.match(html, /\/og-clean\.png/);
 
@@ -270,8 +273,8 @@ test("ships the verified portfolio assets and removes the unrelated video experi
   const standing = await readFile(new URL("../app/components/StandingCapability.tsx", import.meta.url), "utf8");
   assert.match(standing, /import \{ CapabilityRadar \} from "\.\/CapabilityRadar"/);
   assert.match(standing, /<CapabilityRadar \/>/);
-  assert.match(standing, /src="\/zhuang-shukai-shoulder-small-feet\.png"/);
-  await access(new URL("../public/zhuang-shukai-shoulder-small-feet.png", import.meta.url));
+  assert.match(standing, /src="\/zhuang-shukai-shoulder-small-feet\.webp"/);
+  await access(new URL("../public/zhuang-shukai-shoulder-small-feet.webp", import.meta.url));
   assert.match(radar, /export function CapabilityRadar/);
   assert.match(radar, /className="radar-chart"/);
   assert.match(radar, /className="radar-seal"[^>]*>ZSK<\/span>/);
@@ -314,7 +317,7 @@ test("ships the verified portfolio assets and removes the unrelated video experi
   assert.match(css, /\.radar-card/);
   assert.match(css, /\.radar-chart/);
   assert.match(css, /max-width: 480px/);
-  assert.match(css, /@keyframes radar-open/);
+  assert.doesNotMatch(css, /data-standing-ready|@keyframes radar-(?:open|draw|dot)/);
   assert.match(css, /\.radar-axis\[data-active\]/);
   assert.match(css, /\.radar-axis\[data-dimmed\]/);
   assert.match(css, /\.radar-pulse-ring/);
@@ -571,13 +574,13 @@ test("applies the selected interaction icons to every Hupai work metric", async 
   assert.match(css, /\.hupai-work-metric-icon/);
 });
 
-test("implements the accessible, lazy-loaded physical contact badge", async () => {
-  const [page, modal, scene, card, fallback, focusTrap, data, css, packageJson] = await Promise.all([
+test("drops the original contact badge using the reference rope physics", async () => {
+  const [page, modal, badge, scene, card, focusTrap, data, css, packageJson] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/components/contact-badge/ContactBadgeModal.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/components/contact-badge/StaticBadgeFallback.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/components/contact-badge/ContactBadgeScene.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/components/contact-badge/BadgeCard.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/components/contact-badge/StaticBadgeFallback.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/components/contact-badge/useFocusTrap.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/components/contact-badge/contact-data.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
@@ -594,126 +597,42 @@ test("implements the accessible, lazy-loaded physical contact badge", async () =
   assert.match(modal, /aria-pressed=\{isFlipped\}/);
   assert.match(modal, /查看联系方式/);
   assert.match(modal, /返回个人简介/);
+  assert.match(modal, /data-contact-closing=\{closing\}/);
   assert.match(modal, /import\("\.\/ContactBadgeScene"\)/);
-  assert.doesNotMatch(modal, /from "\.\/ContactBadgeScene"/);
-  assert.match(modal, /prefers-reduced-motion: reduce/);
-  assert.match(modal, /supportsWebGL/);
-  assert.match(modal, /isLowPerformanceMobile/);
-  assert.doesNotMatch(modal, /getBoundingClientRect\(\)/);
-  assert.match(modal, /viewportWidth < 768 \? 0\.5 : 0\.68/);
-  assert.match(modal, /const y = -Math\.max\(18, viewportHeight \* 0\.025\)/);
-  assert.match(modal, /--contact-anchor-x/);
-  assert.match(modal, /data-contact-mode=\{mode\}/);
-  assert.match(modal, /anchorXRatio/);
-  assert.match(modal, /markSceneReady/);
-  assert.match(modal, /className=\{`contact-scene-layer \$\{sceneReady \? "is-ready" : ""\}`\}/);
-  assert.match(modal, /aria-hidden=\{!sceneReady\}/);
-  assert.match(modal, /\{mode === "static" && \([\s\S]*?<StaticBadgeFallback isFlipped=\{isFlipped\} \/>/);
-  assert.match(modal, /\{mode !== "static" && !sceneReady && \([\s\S]*?className="badge-loading"[\s\S]*?3D 工牌加载中/);
-  assert.doesNotMatch(modal, /mode === "static" \|\| mode === "checking" \|\| mode === "loading" \|\| !sceneReady/);
-  assert.match(modal, /3D 工牌加载中/);
-  assert.doesNotMatch(modal, /disabled=\{mode === "checking"/);
-  assert.match(modal, /onDismiss=\{handleClose\}/);
+  assert.match(modal, /mode === "static" \? <StaticBadgeFallback isFlipped=\{isFlipped\} \/> : Scene/);
+  assert.match(modal, /active=\{mode === "3d" && !closing\}/);
+  assert.match(modal, /window\.setTimeout\(showFallback, SCENE_TIMEOUT_MS\)/);
 
-  assert.match(scene, /useRopeJoint/);
-  assert.match(scene, /useSphericalJoint/);
-  assert.match(scene, /<RigidBody/);
+  assert.match(badge, /className="badge-avatar"/);
+  assert.match(badge, /alt="庄澍凯个人照片"/);
+  assert.match(badge, /高端眼镜门店<br \/>新媒体运营/);
+  assert.match(badge, /className="badge-name"/);
+  assert.match(badge, /className="badge-region"/);
+  assert.match(badge, /inert=\{hidden\}/);
+  assert.match(badge, /<a href=\{CONTACT_TEL\}/);
+  assert.match(badge, /<a href=\{CONTACT_MAILTO\}/);
+  assert.match(badge, /createFallbackQrDataUrl/);
+  assert.match(badge, /className="static-lanyard"/);
+  assert.doesNotMatch(badge, /CONTACT_RESULTS|badge-results|虎派结果/);
+
+  assert.match(scene, /<Physics paused=\{!active\} gravity=\{\[0, -40, 0\]\}/);
+  for (const part of [1, 2, 3, 4]) assert.ok(scene.includes(`position={entryPosition(${part})}`));
+  assert.match(scene, /card\.current\.setBodyType\(2, true\)/);
+  assert.match(scene, /if \(card\.current\) releaseSuspension\(card\.current\)/);
+  assert.match(scene, /body\.setBodyType\(0, true\)/);
+  assert.match(scene, /setPointerCapture\(event\.pointerId\)/);
   assert.equal(scene.match(/useRopeJoint\(/g)?.length, 3);
-  assert.doesNotMatch(scene, /node4/);
-  assert.match(scene, /angularDamping: 4/);
-  assert.match(scene, /linearDamping: 4/);
-  assert.match(scene, /canSleep: true/);
-  assert.match(scene, /dpr=\{\[1, isMobile \? 1\.5 : 2\]\}/);
-  assert.match(scene, /camera=\{\{ position: \[0, 0, 20\], fov: 20/);
-  assert.match(scene, /gravity=\{\[0, -22, 0\]\}/);
-  assert.match(scene, /timeStep=\{isMobile \? 1 \/ 30 : 1 \/ 60\}/);
-  assert.match(scene, /MeshLineGeometry/);
-  assert.match(scene, /setPointerCapture/);
-  assert.match(scene, /setNextKinematicTranslation/);
-  assert.match(scene, /state\.pointer\.x/);
-  assert.match(scene, /unproject\(state\.camera\)/);
-  assert.match(scene, /state\.camera\.position\.length\(\)/);
-  assert.match(scene, /performance\.now\(\) - lastDragAt\.current > 450/);
-  assert.match(scene, /window\.setTimeout\(onSceneError, 45000\)/);
-  assert.match(scene, /onReady\(\)/);
-  assert.match(scene, /anchorXRatio/);
-  assert.match(scene, /CatmullRomCurve3/);
-  assert.match(scene, /curve\.getPoints/);
-  assert.match(scene, /cardQuaternion\.set\(cardRotation\.x, cardRotation\.y, cardRotation\.z, cardRotation\.w\)/);
-  assert.match(scene, /attachmentOffset\.set\(0, 1\.45, 0\)\.applyQuaternion\(cardQuaternion\)/);
-  assert.match(scene, /\.add\(attachmentOffset\)/);
-  assert.match(scene, /targets\[1\]\.lerpVectors\(targets\[0\], targets\[3\], 0\.34\)/);
-  assert.match(scene, /readiness\.current\.card\s*&&\s*readiness\.current\.band/);
-  assert.match(scene, /onTextureReady=\{markCardReady\}/);
-  assert.match(scene, /<LanyardLine anchor=\{anchor\} card=\{card\} onTextureReady=\{markBandReady\} \/>/);
-  assert.match(scene, /lineWidth: 0\.48/);
-  assert.match(scene, /createPersonalBandTexture/);
-  assert.match(scene, /ZHUANG SHUKAI/);
-  assert.doesNotMatch(scene, /useTexture\("\/contact-lanyard\.png"\)/);
-  assert.match(scene, /THREE\.RepeatWrapping/);
-  assert.match(scene, /useMap: bandTexture \? 1 : 0/);
-  assert.match(scene, /repeat: new THREE\.Vector2\(-2\.8, 1\)/);
-  assert.equal(scene.match(/\[0, 0, 0\], 1\]\);/g)?.length, 3);
-  assert.match(scene, /useSphericalJoint\(node3, card, \[\[0, 0, 0\], \[0, 1\.45, 0\]\]\)/);
-  assert.match(scene, /rotation\.y \* 0\.25/);
-  assert.match(scene, /swingDirection \* 0\.04/);
-  assert.match(scene, /swingDirection \* 0\.2/);
-  assert.match(scene, /swingDirection \* 0\.32/);
-  assert.match(scene, /const initialCardY = anchorY - 4/);
-  assert.match(scene, /position=\{\[initialCardX, initialCardY, 0\]\}/);
-  assert.match(scene, /<Physics gravity=\{\[0, -22, 0\]\}/);
-  assert.match(scene, /curve\.getPoints\(size\.width < 768 \? 16 : 32\)/);
-  assert.match(scene, /CuboidCollider args=\{\[0\.8, 1\.125, 0\.01\]\}/);
-  assert.match(scene, /<Environment blur=\{0\.75\}>/);
-  assert.equal(scene.match(/<Lightformer/g)?.length, 4);
-
-  assert.match(card, /waitForFontsWithoutBlockingTexture/);
-  assert.match(card, /FONT_WAIT_MS = 1200/);
-  assert.match(card, /ASSET_TIMEOUT_MS = 30000/);
-  assert.match(card, /onTextureReady/);
-  assert.match(card, /key=\{texture\?\.uuid \?\? "badge-texture-loading"\}/);
-  assert.match(card, /map=\{texture \?\? undefined\}/);
-  assert.match(card, /CanvasTexture/);
-  assert.match(card, /rotation\.y/);
-  assert.match(card, /dispose\(\)/);
-  assert.match(card, /CONTACT_AVATAR_SOURCE/);
-  assert.match(card, /drawCoverImage/);
+  assert.match(scene, /useSphericalJoint\(node3, card/);
+  assert.match(scene, /targets\[1\]\.set\(lower\.x, lower\.y, lower\.z\)/);
+  assert.match(scene, /targets\[2\]\.set\(upper\.x, upper\.y, upper\.z\)/);
+  assert.match(scene, /new THREE\.CatmullRomCurve3/);
   assert.match(card, /useGLTF\(CARD_MODEL_SOURCE\)/);
   assert.match(card, /CARD_MODEL_SOURCE = "\/contact-card\.glb"/);
   assert.match(card, /CARD_BASE_SOURCE = "\/contact-card-base-dark\.png"/);
-  assert.match(card, /scale=\{isMobile \? 2\.6 : 2\.35\}/);
-  assert.match(card, /position=\{\[0, -1\.2, -0\.05\]\}/);
   assert.match(card, /model\.nodes\.card\.geometry/);
   assert.match(card, /model\.nodes\.clip\.geometry/);
   assert.match(card, /model\.nodes\.clamp\.geometry/);
-  assert.match(card, /clearcoat=\{isMobile \? 0 : 0\.65\}/);
-  assert.match(card, /clearcoatRoughness=\{0\.22\}/);
-  assert.match(card, /roughness=\{0\.72\}/);
-  assert.match(card, /metalness=\{0\.04\}/);
-  assert.match(card, /created\.anisotropy = 16/);
-  assert.match(card, /CONTACT_PHONE/);
-  assert.match(card, /CONTACT_QR_SOURCE/);
-  assert.match(card, /Reserve the top-center attachment zone/);
-  assert.match(card, /drawCoverImage\(context, avatar, 48, 142, 168, 224, 14\)/);
-  assert.match(card, /context\.fillText\("高端眼镜门店", 244, 170\)/);
-  assert.match(card, /context\.fillText\("新媒体运营", 244, 202\)/);
-  assert.match(card, /context\.fillText\("庄澍凯", 244, 260\)/);
-  assert.doesNotMatch(card, /RoundedBox|ringTarget|boxGeometry|torusGeometry|map-anisotropy/);
-  assert.doesNotMatch(card, /CONTACT_RESULTS|虎派结果/);
 
-  assert.match(fallback, /data-contact-badge="static"/);
-  assert.match(fallback, /className="badge-avatar"/);
-  assert.match(fallback, /alt="庄澍凯个人照片"/);
-  assert.match(fallback, /className="badge-role"/);
-  assert.match(fallback, /高端眼镜门店<br \/>新媒体运营/);
-  assert.match(fallback, /className="badge-name"/);
-  assert.match(fallback, /className="badge-name-en"/);
-  assert.match(fallback, /className="badge-region"/);
-  assert.match(fallback, /className="badge-divider"/);
-  assert.match(fallback, /CONTACT_PHONE/);
-  assert.match(fallback, /CONTACT_TEL/);
-  assert.match(fallback, /ZHUANG SHUKAI · ZHUANG SHUKAI/);
-  assert.doesNotMatch(fallback, /CONTACT_RESULTS|badge-results|虎派结果/);
   assert.match(data, /CONTACT_QR_SOURCE = "\/contact-qr\.png"/);
   assert.match(data, /CONTACT_AVATAR_SOURCE = "\/zhuang-shukai-portrait\.jpg"/);
   assert.match(data, /CONTACT_PHONE = "158 1534 7183"/);
@@ -721,51 +640,27 @@ test("implements the accessible, lazy-loaded physical contact badge", async () =
   assert.match(data, /CONTACT_QR_FALLBACK_VALUE = CONTACT_MAILTO/);
   assert.match(data, /width: 768/);
   assert.doesNotMatch(data, /CONTACT_RESULTS|月均有效客资|月均到店新客 GMV|月度最高 GMV|约贡献门店总业绩/);
-  assert.match(`${data}${card}${fallback}`, /15815347183/);
 
+  assert.match(focusTrap, /closest\("\[inert\], \[aria-hidden=true\]"\)/);
   assert.match(focusTrap, /event\.key === "Escape"/);
   assert.match(focusTrap, /event\.key !== "Tab"/);
   assert.match(focusTrap, /document\.body\.style\.overflow = "hidden"/);
   assert.match(focusTrap, /returnFocusElement\?\.focus\(\)/);
   assert.match(css, /\.contact-modal-backdrop/);
-  assert.match(css, /\.contact-scene-layer \{[^}]*opacity: 0;[^}]*pointer-events: none;[^}]*transition: opacity/);
-  assert.match(css, /\.contact-scene-layer\.is-ready \{[^}]*opacity: 1;[^}]*pointer-events: auto/);
-  assert.match(css, /\.badge-loading \{[^}]*left: var\(--contact-card-x\);[^}]*transform: translate\(-50%, -50%\)/);
-  assert.match(css, /\.badge-loading span \{[^}]*width: 8px;[^}]*height: 8px;[^}]*border-radius: 50%/);
-  assert.match(css, /min-height: 50px/);
-  assert.match(css, /background: rgba\(38, 35, 30, 0\.48\)/);
+  assert.match(css, /\.contact-badge-canvas \{[^}]*touch-action: none/);
+  assert.match(css, /\.static-badge-faces\.is-flipped \{ transform: rotateY\(180deg\)/);
+  assert.doesNotMatch(css, /contact-badge-arrive/);
+  assert.match(css, /\[data-contact-closing="true"\][\s\S]*?animation: contact-badge-retract/);
   assert.match(css, /\.badge-flip-button \{ min-width: min\(220px, 100%\); min-height: 52px/);
-  assert.match(css, /\.badge-capabilities \{ grid-template-columns: repeat\(2, 1fr\)/);
-  assert.match(css, /touch-action: none/);
-  assert.match(css, /background: rgba\(46, 42, 35, 0\.1\)/);
-  assert.match(css, /left: var\(--contact-card-x\)/);
-  assert.match(css, /var\(--contact-anchor-x\) - var\(--contact-card-x\)/);
-  assert.match(css, /\.static-lanyard em/);
-  assert.match(css, /writing-mode: vertical-rl/);
-  assert.doesNotMatch(css, /url\("\/contact-lanyard\.png"\)/);
-  assert.match(css, /\.badge-contact-grid/);
-  assert.match(css, /width: min\(28vw, 330px, 48vh\)/);
-  assert.match(css, /@media \(min-width: 901px\)\s*\{[\s\S]*?--static-card-width: min\(13\.8vw, 212px, 28vh\)/);
-  assert.match(css, /@media \(min-width: 901px\)\s*\{[\s\S]*?\.static-badge \{[\s\S]*?width: var\(--static-card-width\)/);
-  assert.match(css, /@media \(min-width: 901px\)\s*\{[\s\S]*?\.static-lanyard \{[\s\S]*?width: max\(40px/);
-  assert.match(css, /@media \(min-width: 901px\)\s*\{[\s\S]*?\[data-contact-mode="static"\] \.contact-modal-controls/);
-  assert.match(css, /@media \(max-width: 900px\)\s*\{[\s\S]*?\.static-badge \{ width: min\(76vw, 320px, 46vh\)/);
   assert.match(css, /\.badge-contact-grid \{[^}]*grid-template-columns: 1fr/);
   assert.match(css, /\.badge-avatar \{[^}]*aspect-ratio: 3 \/ 4/);
   assert.match(css, /\.badge-role \{[^}]*color: #d1b681/);
-  assert.match(css, /\.badge-contact-grid strong \{[^}]*font: 600 1\.18rem/);
   assert.match(css, /\.badge-capabilities \{[^}]*grid-template-columns: repeat\(2, 1fr\)/);
-  assert.match(css, /\.badge-capabilities span \{[^}]*font-size: 0\.68rem/);
   assert.match(css, /\.badge-face \{[^}]*background: #050505/);
-  assert.match(css, /@keyframes static-badge-drop/);
-  assert.match(css, /\.badge-drag-hint\.is-hidden/);
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.contact-scene-layer,[\s\S]*?transition: none !important/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.static-badge-faces,[\s\S]*?transition: none !important/);
 
-  const dependencies = JSON.parse(packageJson).dependencies;
-  for (const dependency of ["three", "@react-three/fiber", "@react-three/drei", "@react-three/rapier", "meshline", "qrcode"]) {
-    assert.ok(dependencies[dependency], `${dependency} should be installed`);
-  }
   const packageData = JSON.parse(packageJson);
+  assert.ok(packageData.dependencies.qrcode);
   assert.equal(packageData.scripts.build, "next build");
   assert.equal(packageData.scripts.dev, "next dev");
   assert.equal(packageData.scripts.start, "next start");

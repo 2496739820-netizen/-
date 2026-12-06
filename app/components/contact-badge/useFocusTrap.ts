@@ -41,7 +41,7 @@ export function useFocusTrap(
       const dialog = dialogRef.current;
       if (!dialog) return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-        (element) => !element.hasAttribute("disabled") && element.getAttribute("aria-hidden") !== "true",
+        (element) => !element.closest("[inert], [aria-hidden=true]") && element.getClientRects().length > 0,
       );
       if (focusable.length === 0) {
         event.preventDefault();

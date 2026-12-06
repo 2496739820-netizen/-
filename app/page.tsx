@@ -230,7 +230,7 @@ export default function Home() {
         <section id="top" className="hero-section">
           <div className="hero-inner container-wide">
             <div className="hero-main">
-              <div className="hero-copy intro" style={{ "--delay": ".04s" } as React.CSSProperties}>
+              <div className="hero-copy">
                 <p className="eyebrow">高端眼镜门店　新媒体运营</p>
                 <p className="hero-name">庄澍凯 <span>Zhuang Shukai</span></p>
                 <h1>把线上内容<br />接到门店成交</h1>
@@ -244,12 +244,10 @@ export default function Home() {
                 <p className="hero-status"><i aria-hidden="true" />粤港澳大湾区　求职中</p>
               </div>
 
-              <div className="intro" style={{ "--delay": ".12s" } as React.CSSProperties}>
-                <StandingCapability />
-              </div>
+              <StandingCapability />
             </div>
 
-            <div className="hero-proof intro" style={{ "--delay": ".2s" } as React.CSSProperties} aria-label="虎派眼镜核心成果">
+            <div className="hero-proof" aria-label="虎派眼镜核心成果">
               <div className="proof-intro"><span>虎派眼镜</span><p>真实业务结果</p></div>
               {metrics.map((metric) => (
                 <div className="proof-item" key={metric.label}><strong>{metric.value}</strong><span>{metric.label}</span></div>
