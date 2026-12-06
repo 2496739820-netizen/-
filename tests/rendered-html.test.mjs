@@ -75,6 +75,14 @@ test("server-renders the high-end eyewear new-media portfolio", async () => {
   assert.match(html, /相对能力重心/);
   assert.match(html, /aria-label="能力点选"/);
   assert.match(html, /aria-label="影像制作 10 分"/);
+  assert.match(html, /id="radar-evidence"/);
+  assert.match(html, /点选一项能力/);
+  assert.match(html, /查看虎派经历\s+<svg[^>]*class="action-icon"/);
+  assert.match(html, /下载简历\s+<svg[^>]*class="action-icon"/);
+  const radar = await readFile(new URL("../app/components/CapabilityRadar.tsx", import.meta.url), "utf8");
+  const evidenceTargets = [...radar.matchAll(/href: "#([a-z0-9-]+)"/g)].map((match) => match[1]);
+  assert.equal(evidenceTargets.length, 6);
+  for (const target of evidenceTargets) assert.ok(html.includes(`id="${target}"`), target);
   assert.match(html, /aria-pressed="false"/);
   assert.match(html, /高端眼镜门店/);
   assert.match(html, /粤港澳大湾区/);
@@ -233,7 +241,7 @@ test("server-renders an accessible dual-account Xiaohongshu evidence module", as
   ];
   assert.equal((html.match(new RegExp(personalProfileUrl, "g")) ?? []).length, 13);
   for (const noteId of personalNoteIds) assert.match(html, new RegExp(noteId));
-  assert.equal((html.match(/>查看原笔记</g) ?? []).length, 12);
+  assert.equal((html.match(/>查看原笔记\s+<svg[^>]*class="action-icon"/g) ?? []).length, 12);
   assert.doesNotMatch(html, /每日同步数据/);
   assert.doesNotMatch(html, /backend-note-manager\.png/);
   assert.doesNotMatch(html, /15815347183/);
@@ -488,7 +496,7 @@ test("styles Hupai work evidence as a responsive editorial proof module", async 
   assert.match(css, /@media \(hover:\s*hover\) and \(pointer:\s*fine\)\s*\{[\s\S]*?\.hupai-work-card:focus-within,[\s\S]*?\.personal-work-card:focus-within\s*\{[\s\S]*?box-shadow:/);
   assert.match(css, /@media \(hover:\s*none\),\s*\(pointer:\s*coarse\)\s*\{[\s\S]*?\.hupai-work-card:hover,[\s\S]*?\.personal-work-card:focus-within\s*\{[\s\S]*?box-shadow:\s*none;[\s\S]*?transform:\s*none/);
   assert.match(css, /\.hupai-work-card:active,[\s\S]*?\.personal-work-card:active\s*\{[\s\S]*?transform:\s*translateY\(-1px\)\s+scale\(1\.005\)/);
-  assert.match(css, /\.hupai-work-content\s*>\s*a::after,[\s\S]*?\.personal-work-content\s*>\s*a::after\s*\{[\s\S]*?transition:\s*transform/);
+  assert.match(css, /:is\(\.hupai-work-content, \.personal-work-content\)\s*>\s*a \.action-icon\s*\{[^}]*transition:\s*transform/);
   assert.match(css, /\.hupai-work-content\s*\{[\s\S]*?display:\s*flex;[\s\S]*?flex:\s*1;[\s\S]*?flex-direction:\s*column/);
   assert.match(css, /\.hupai-work-content\s*>\s*a\s*\{[\s\S]*?width:\s*fit-content;[\s\S]*?margin-top:\s*auto;[\s\S]*?padding-top:\s*10px/);
   assert.match(css, /\.hupai-work-image-link\s*\{[\s\S]*?aspect-ratio:\s*3\s*\/\s*4/);

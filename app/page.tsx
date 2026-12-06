@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ActionIcon } from "./components/ActionIcon";
 import { StandingCapability } from "./components/StandingCapability";
 import { ContactBadgeModal } from "./components/contact-badge/ContactBadgeModal";
 import { HupaiPortfolio } from "./components/hupai-portfolio/HupaiPortfolio";
@@ -14,6 +15,7 @@ const metrics = [
 
 const caseStories = [
   {
+    id: "content",
     number: "01",
     kicker: "内容种草",
     title: "把专业卖点翻译成用户愿意停留的内容",
@@ -21,6 +23,7 @@ const caseStories = [
     tags: ["选题策划", "脚本拍摄", "发布复盘"],
   },
   {
+    id: "account",
     number: "02",
     kicker: "账号矩阵",
     title: "让一个主账号扩展为持续发生的品牌触点",
@@ -28,6 +31,7 @@ const caseStories = [
     tags: ["账号定位", "员工矩阵", "自然获客"],
   },
   {
+    id: "conversion",
     number: "03",
     kicker: "到店转化",
     title: "让线上内容继续走向咨询与门店成交",
@@ -37,10 +41,10 @@ const caseStories = [
 ];
 
 const process = [
-  { number: "01", title: "需求洞察", copy: "用户需求 × 产品卖点 × 平台趋势" },
-  { number: "02", title: "内容生产", copy: "选题、脚本、拍摄、剪辑与发布" },
-  { number: "03", title: "投流测试", copy: "素材测试、页面优化与数据复盘" },
-  { number: "04", title: "咨询到店", copy: "承接客资，并以成交校准内容" },
+  { id: "insight", number: "01", title: "需求洞察", copy: "用户需求 × 产品卖点 × 平台趋势" },
+  { id: "production", number: "02", title: "内容生产", copy: "选题、脚本、拍摄、剪辑与发布" },
+  { id: "test", number: "03", title: "投流测试", copy: "素材测试、页面优化与数据复盘" },
+  { id: "conversion", number: "04", title: "咨询到店", copy: "承接客资，并以成交校准内容" },
 ];
 
 const experience = [
@@ -234,8 +238,8 @@ export default function Home() {
                   从内容策划、拍摄剪辑到账号运营与投流复盘，让每一次曝光都更接近有效咨询与到店。
                 </p>
                 <div className="hero-actions">
-                  <a className="button button-primary" href="#hupai">查看虎派经历 <span aria-hidden="true">↘</span></a>
-                  <a className="button button-secondary" href="/zhuang-shukai-resume.pdf" download>下载简历 <span aria-hidden="true">↓</span></a>
+                  <a className="button button-primary" href="#hupai">查看虎派经历 <ActionIcon name="experience" /></a>
+                  <a className="button button-secondary" href="/zhuang-shukai-resume.pdf" download>下载简历 <ActionIcon name="download" /></a>
                 </div>
                 <p className="hero-status"><i aria-hidden="true" />粤港澳大湾区　求职中</p>
               </div>
@@ -281,6 +285,7 @@ export default function Home() {
                   className={`case-card${index === activeCaseStep ? " is-active" : ""}`}
                   aria-current={index === activeCaseStep ? "step" : undefined}
                   key={story.number}
+                  id={`hupai-case-${story.id}`}
                   onPointerEnter={(event) => {
                     if (event.pointerType === "mouse") setHoveredCaseStep(index);
                   }}
@@ -311,7 +316,7 @@ export default function Home() {
             </div>
             <ol className="process-list">
               {process.map((item, index) => (
-                <li data-reveal key={item.number} style={{ "--delay": `${index * 0.06}s` } as React.CSSProperties}>
+                <li id={`method-${item.id}`} tabIndex={-1} data-reveal key={item.number} style={{ "--delay": `${index * 0.06}s` } as React.CSSProperties}>
                   <span>{item.number}</span><div><h3>{item.title}</h3><p>{item.copy}</p></div><i aria-hidden="true">↗</i>
                 </li>
               ))}
@@ -360,8 +365,8 @@ export default function Home() {
           <div data-reveal><p className="eyebrow">Open to opportunities</p><h2>期待下一次<br />把好内容做成好生意</h2></div>
           <div className="footer-contact" data-reveal>
             <p>高端眼镜门店　新媒体运营</p>
-            <a href="mailto:2496739820@qq.com">2496739820@qq.com <span aria-hidden="true">↗</span></a>
-            <a href="/zhuang-shukai-resume.pdf" download>下载完整简历 <span aria-hidden="true">↓</span></a>
+            <a href="mailto:2496739820@qq.com">2496739820@qq.com <ActionIcon name="external" /></a>
+            <a href="/zhuang-shukai-resume.pdf" download>下载完整简历 <ActionIcon name="download" /></a>
           </div>
           <div className="footer-bottom"><strong>庄澍凯</strong><span>目标地区：粤港澳大湾区</span><span>© {new Date().getFullYear()} Zhuang Shukai</span></div>
         </div>

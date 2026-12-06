@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
+import { ActionIcon } from "../ActionIcon";
 import {
   hupaiAccount,
   hupaiWorks,
@@ -91,7 +93,7 @@ function HupaiPanel({ isActive }: { isActive: boolean }) {
 
       <div className="hupai-work-grid">
         {hupaiWorks.map((work) => (
-          <article className="hupai-work-card" key={work.id}>
+          <article className="hupai-work-card" id={`hupai-work-${work.id}`} tabIndex={-1} key={work.id}>
             <a
               className="hupai-work-image-link"
               href={work.noteUrl}
@@ -121,7 +123,7 @@ function HupaiPanel({ isActive }: { isActive: boolean }) {
                 rel="noreferrer"
                 aria-label={`查看《${work.title}》原笔记`}
               >
-                查看原笔记
+                查看原笔记 <ActionIcon name="external" />
               </a>
             </div>
           </article>
@@ -239,7 +241,7 @@ function PersonalPanel({ isActive }: { isActive: boolean }) {
                 rel="noreferrer"
                 aria-label={`查看《${work.title}》原笔记`}
               >
-                查看原笔记
+                查看原笔记 <ActionIcon name="external" />
               </a>
             </div>
           </article>
@@ -253,6 +255,36 @@ function PersonalPanel({ isActive }: { isActive: boolean }) {
 export function HupaiPortfolio() {
   const [activeAccount, setActiveAccount] = useState("hupai");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    function revealWork(hash: string) {
+      if (!hash.startsWith("#hupai-work-")) return null;
+      const target = document.getElementById(hash.slice(1));
+      if (!target?.closest("#hupai-account-panel[hidden]")) return null;
+      flushSync(() => setActiveAccount("hupai"));
+      return target;
+    }
+
+    function beforeEvidenceNavigation(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>("a.radar-evidence-link");
+      if (link) revealWork(link.hash);
+    }
+
+    function revealHistoryTarget() {
+      const target = revealWork(window.location.hash);
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+    }
+
+    document.addEventListener("click", beforeEvidenceNavigation);
+    window.addEventListener("hashchange", revealHistoryTarget);
+    return () => {
+      document.removeEventListener("click", beforeEvidenceNavigation);
+      window.removeEventListener("hashchange", revealHistoryTarget);
+    };
+  }, []);
 
   const selectTab = (index: number) => {
     setActiveAccount(accountTabs[index].id);

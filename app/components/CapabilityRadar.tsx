@@ -1,14 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { ActionIcon } from "./ActionIcon";
 
 const capabilities = [
-  { label: "内容策划", score: 8, point: [260, 102], labelPoint: [260, 42], anchor: "middle" },
-  { label: "账号运营", score: 8, point: [350.1, 153], labelPoint: [392, 126], anchor: "start" },
-  { label: "到店转化", score: 8, point: [350.1, 257], labelPoint: [392, 288], anchor: "start" },
-  { label: "影像制作", score: 10, point: [260, 334], labelPoint: [260, 382], anchor: "middle" },
-  { label: "数据复盘", score: 8, point: [169.9, 257], labelPoint: [128, 288], anchor: "end" },
-  { label: "平台投流", score: 9, point: [158.7, 146.5], labelPoint: [128, 126], anchor: "end" },
+  {
+    label: "内容策划", score: 8, point: [260, 102], labelPoint: [260, 42], anchor: "middle",
+    summary: "把三种镜架风格做成选购指南。", href: "#hupai-work-69a16f6f0000000015038c2e", link: "查看代表作",
+  },
+  {
+    label: "账号运营", score: 8, point: [350.1, 153], labelPoint: [392, 126], anchor: "start",
+    summary: "规划主账号内容，搭建员工账号矩阵。", href: "#hupai-case-account", link: "查看案例",
+  },
+  {
+    label: "到店转化", score: 8, point: [350.1, 257], labelPoint: [392, 288], anchor: "start",
+    summary: "用选框内容承接询价与到店需求。", href: "#hupai-work-68088f68000000001c03efac", link: "查看代表作",
+  },
+  {
+    label: "影像制作", score: 10, point: [260, 334], labelPoint: [260, 382], anchor: "middle",
+    summary: "拍摄镜架细节和上脸效果，剪成竖屏短片。", href: "#hupai-work-6a4a0ea7000000001702df31", link: "查看代表作",
+  },
+  {
+    label: "数据复盘", score: 8, point: [169.9, 257], labelPoint: [128, 288], anchor: "end",
+    summary: "比较素材表现，找出需要调整的环节。", href: "#method-test", link: "查看方法",
+  },
+  {
+    label: "平台投流", score: 9, point: [158.7, 146.5], labelPoint: [128, 126], anchor: "end",
+    summary: "测试素材和活动配置，优化门店投放。", href: "#hupai-case-conversion", link: "查看案例",
+  },
 ] as const;
 
 type CapabilityIndex = number | null;
@@ -38,10 +57,8 @@ export function CapabilityRadar() {
     };
   }, []);
 
-  const activeIndex = useMemo(
-    () => focusedIndex ?? hoveredIndex ?? selectedIndex ?? pulseIndex,
-    [focusedIndex, hoveredIndex, pulseIndex, selectedIndex],
-  );
+  const activeIndex = selectedIndex ?? focusedIndex ?? hoveredIndex ?? pulseIndex;
+  const selected = selectedIndex === null ? null : capabilities[selectedIndex];
 
   const selectCapability = (index: number) => {
     setSelectedIndex((current) => toggleIndex(current, index));
@@ -84,7 +101,7 @@ export function CapabilityRadar() {
             {capabilities.map((capability, index) => {
               const isActive = activeIndex === index;
               const isDimmed = activeIndex !== null && !isActive;
-              const isPulsing = pulseIndex === index;
+              const isPulsing = selectedIndex === null && pulseIndex === index;
               const [x, y] = capability.point;
               const [labelX, labelY] = capability.labelPoint;
 
@@ -101,7 +118,7 @@ export function CapabilityRadar() {
                   <line className="radar-axis-line" x1="260" y1="205" x2={x} y2={y} />
                   <circle className="radar-point" cx={x} cy={y} r="5" />
                   <circle className="radar-pulse-ring" cx={x} cy={y} r="8" aria-hidden="true" />
-                  <text className="radar-axis-label" x={labelX} y={labelY} textAnchor={capability.anchor}>
+                  <text className="radar-axis-label" x={labelX} y={labelY} textAnchor={capability.anchor} onClick={() => selectCapability(index)}>
                     <tspan>{capability.label}</tspan>
                     <tspan className="radar-score" dx="6">{capability.score}</tspan>
                   </text>
@@ -114,6 +131,7 @@ export function CapabilityRadar() {
                     tabIndex={0}
                     aria-label={`${capability.label} ${capability.score} 分`}
                     aria-pressed={selectedIndex === index}
+                    aria-controls="radar-evidence"
                     onClick={() => selectCapability(index)}
                     onFocus={() => setFocusedIndex(index)}
                     onBlur={() => setFocusedIndex(null)}
@@ -137,6 +155,7 @@ export function CapabilityRadar() {
             <button
               type="button"
               aria-pressed={selectedIndex === index}
+              aria-controls="radar-evidence"
               onClick={() => selectCapability(index)}
             >
               <span>{capability.label}</span>
@@ -145,6 +164,19 @@ export function CapabilityRadar() {
           </li>
         ))}
       </ul>
+      <div className="radar-evidence" id="radar-evidence">
+        <div className="radar-evidence-copy" aria-live="polite" aria-atomic="true">
+          <p className="radar-evidence-heading">
+            {selected ? <>{selected.label} <span>{selected.score}/10</span></> : "点选一项能力"}
+          </p>
+          <p>{selected?.summary ?? "查看对应的作品与运营实践。"}</p>
+        </div>
+        {selected && (
+          <a className="radar-evidence-link" href={selected.href} aria-label={`${selected.link} · ${selected.label}`}>
+            {selected.link} <ActionIcon name="jump" />
+          </a>
+        )}
+      </div>
       <p className="radar-note">分值表示与目标岗位相关的相对能力重心，不代表标准化测评。</p>
     </figure>
   );
