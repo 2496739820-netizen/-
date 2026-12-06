@@ -12,7 +12,7 @@ type ContactBadgeModalProps = {
 };
 
 const CLOSE_TIMEOUT_MS = 360;
-const SCENE_TIMEOUT_MS = 4500;
+const SCENE_TIMEOUT_MS = 8000;
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 function loadBadgeScene() {
@@ -60,15 +60,12 @@ export function ContactBadgeModal({ open, ...props }: ContactBadgeModalProps) {
     const preload = () => {
       if (!prefersStaticBadge()) void loadBadgeScene().then(({ prepareBadgeAtlas }) => prepareBadgeAtlas()).catch(() => {});
     };
-    let idle: number | undefined;
-    const preloadWhenIdle = () => { idle = window.requestIdleCallback?.(preload); };
-    if (document.readyState === "complete") preloadWhenIdle();
-    else window.addEventListener("load", preloadWhenIdle, { once: true });
+    // Warm the scene after hydration without waiting for unrelated page assets.
+    const idle = window.requestIdleCallback?.(preload, { timeout: 900 });
     trigger?.addEventListener("pointerenter", preload, { once: true });
     trigger?.addEventListener("focus", preload, { once: true });
     return () => {
       if (idle !== undefined) window.cancelIdleCallback(idle);
-      window.removeEventListener("load", preloadWhenIdle);
       trigger?.removeEventListener("pointerenter", preload);
       trigger?.removeEventListener("focus", preload);
     };

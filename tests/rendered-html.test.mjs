@@ -601,6 +601,8 @@ test("drops the original contact badge using the reference rope physics", async 
   assert.match(modal, /import\("\.\/ContactBadgeScene"\)/);
   assert.match(modal, /mode === "static" \? <StaticBadgeFallback isFlipped=\{isFlipped\} \/> : Scene/);
   assert.match(modal, /active=\{mode === "3d" && !closing\}/);
+  assert.match(modal, /requestIdleCallback\?\.\(preload, \{ timeout: \d+ \}\)/);
+  assert.doesNotMatch(modal, /addEventListener\("load",/);
   assert.match(modal, /window\.setTimeout\(showFallback, SCENE_TIMEOUT_MS\)/);
 
   assert.match(badge, /className="badge-avatar"/);
